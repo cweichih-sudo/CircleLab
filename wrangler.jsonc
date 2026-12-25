@@ -1,0 +1,7 @@
+{
+  // name 要跟 Cloudflare 上的專案名稱一樣
+  "name": "circle-lab",
+  "compatibility_date": "2026-12-25",
+  // 純靜態網站：直接把這個資料夾（index.html 所在的地方）放上去
+  "assets": { "directory": "./" }
+}
