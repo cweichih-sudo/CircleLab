@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>圈圈研究室</title>
+<style>
+  :root { --ink:#26302c; --sub:#5d6a64; --page:#dfe8e2; --board:#fbfcf8; --line:#b9c7bf; --go:#1f6b52; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--page); color:var(--ink);
+    font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif; }
+  main { max-width:960px; min-height:100vh; min-height:100dvh; margin:0 auto; padding:14px 16px;
+    display:flex; flex-direction:column; gap:12px; }
+  header { display:flex; align-items:center; gap:16px; }
+  h1 { font-size:22px; margin:0; flex:1; }
+  #coins, #purse { text-align:right; line-height:1.25; }
+  #coins small, #purse small { display:block; font-size:13px; }
+  .crystals { color:#8a3fa8; }
+  .gems { color:#1c6a9c; }
+  #coins { font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; }
+  button { font:inherit; color:inherit; background:var(--board); border:1px solid var(--line);
+    border-radius:8px; padding:9px 12px; min-height:44px; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--go); }
+  button:focus-visible { outline:3px solid var(--go); outline-offset:2px; }
+  button:disabled { opacity:.5; cursor:default; }
+  #stage { flex:1; min-height:300px; position:relative; background:var(--board);
+    border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  #c { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:pointer; }
+  #status { margin:0; min-height:1.5em; color:var(--sub); font-variant-numeric:tabular-nums; }
+  #info { display:flex; align-items:center; gap:12px; }
+  #status { flex:1; }
+  #skip, #reset { flex:none; font-size:13px; padding:4px 10px; min-height:36px; border-style:dashed; }
+  #controls { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  #controls button { text-align:left; line-height:1.4; }
+  #controls small { display:block; color:var(--sub); font-size:13px; }
+  #controls .on { opacity:1; border-color:var(--go); box-shadow:inset 0 0 0 1px var(--go); }
+  #up { background:var(--go); color:#fff; border-color:var(--go); }
+  #up small { color:#d9ebe3; }
+  .dex { display:grid; grid-template-columns:repeat(4,1fr); gap:14px 6px; margin:0; padding:0; list-style:none; }
+  .dex li { text-align:center; font-size:14px; line-height:1.45; }
+  .dex div { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:3px; min-height:28px; margin-bottom:4px; }
+  .dex i { display:block; border-radius:50%; }
+  .dex .no { background:none !important; border:2px dashed var(--line); }
+  .dex small { display:block; color:var(--sub); font-size:12px; font-variant-numeric:tabular-nums; }
+  #reset.sure { background:#b3261e; border-color:#b3261e; color:#fff; }
+  dialog { width:min(520px, calc(100vw - 24px)); max-height:calc(100vh - 32px); padding:16px; color:var(--ink);
+    background:var(--page); border:1px solid var(--line); border-radius:14px; }
+  dialog::backdrop { background:rgba(24,32,28,.55); }
+  .bar { position:sticky; z-index:1; top:-16px; margin:-16px -16px 0; padding:16px 16px 10px; background:var(--page); display:flex; align-items:center; gap:12px; }
+  .bar { flex-wrap:wrap; }
+  #tabs { flex:0 0 100%; display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+  #tabs button { padding:8px 2px; font-size:15px; }
+  #tabs [aria-pressed=true] { background:var(--go); border-color:var(--go); color:#fff; font-weight:700; }
+  #goods [hidden] { display:none; }
+  .bar h2 { flex:1; margin:0; font-size:20px; }
+  #purse { font-weight:700; font-variant-numeric:tabular-nums; }
+  h3 { font-size:16px; margin:18px 0 10px; padding-top:14px; border-top:1px solid var(--line); }
+  #veinTip { margin:0 0 12px; font-size:14px; color:var(--sub); }
+  .dex canvas { display:block; width:34px; height:34px; margin:0 auto 4px; }
+  .dex canvas.dim { filter:grayscale(1); opacity:.22; }
+  #bookOpen { flex:none; padding:4px 12px; min-height:36px; }
+  #goods { list-style:none; margin:0; padding:0; }
+  #goods li { display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--line); }
+  #goods .group { padding:18px 0 6px; border:0; font-weight:700; font-size:16px; }
+  #goods canvas { flex:none; width:32px; height:32px; }
+  #goods div { flex:1; }
+  #goods small { display:block; color:var(--sub); font-size:13px; line-height:1.45; }
+  #goods i { flex:none; width:48px; height:48px; border-radius:8px; border:1px solid var(--line); }
+  #goods button { flex:none; min-width:104px; }
+  #goods .try { min-width:0; padding:4px 10px; font-size:14px; }
+  @media (max-width:600px) {
+    header { gap:8px; }
+    h1 { font-size:18px; }
+    #coins { font-size:17px; }
+    #info { flex-wrap:wrap; gap:8px; }
+    #status { flex-basis:100%; }
+    #controls { grid-template-columns:repeat(2,1fr); }
+    #stage { min-height:360px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>圈圈研究室</h1>
+    <span id="coins"></span>
+    <button id="open">商店</button>
+    <button id="mute"></button>
+  </header>
+  <div id="stage"><canvas id="c" aria-label="培養台，按住並滑過圈圈即可收成"></canvas></div>
+  <div id="info"><p id="status"></p><button id="bookOpen"></button><button id="skip" title="測試用：時間前進 10 分鐘">時間加速器 +10 分</button><button id="reset" title="測試用：清掉進度從頭開始">重新開始</button></div>
+  <div id="controls"></div>
+</main>
+<dialog id="book" aria-labelledby="bookT">
+  <div class="bar"><h2 id="bookT">圖鑑</h2><span id="found"></span><button id="bookShut">關閉</button></div>
+  <ul id="dex" class="dex"></ul>
+  <h3>方塊</h3>
+  <ul id="dexS" class="dex"></ul>
+  <h3>寶石</h3>
+  <p id="veinTip">每種寶石都要先到商店買下它的礦脈，才會出現。Lv 9 開始賣。</p>
+  <ul id="dexJ" class="dex"></ul>
+</dialog>
+<dialog id="shop" aria-labelledby="shopT">
+  <div class="bar"><h2 id="shopT">商店</h2><span id="purse"></span><button id="shut">關閉</button>
+    <div id="tabs"><button data-tab="0">道具</button><button data-tab="4">寶石</button><button data-tab="1">音效</button><button data-tab="2">音樂</button><button data-tab="3">外觀</button></div></div>
+  <ul id="goods"></ul>
+</dialog>
+<script>
+'use strict';
+/* ===== 換主題、調數值改這一區 ===== */
+const KINDS = [ // 由常見到稀有；weight 是基本出現權重，coin 是收成價，lv 是培養台幾級才會出現
+  { name:'紅圈圈', color:'#e5484d', weight:45,   coin:1, lv:1 },
+  { name:'橙圈圈', color:'#f5862b', weight:28,   coin:2, lv:1 },
+  { name:'黃圈圈', color:'#f4c920', weight:16,   coin:4, lv:1 },
+  { name:'綠圈圈', color:'#3fae5a', weight:6,    coin:8, lv:2 },
+  { name:'藍圈圈', color:'#2f9bf0', weight:2.5,  coin:20, lv:4 },
+  { name:'靛圈圈', color:'#343a9c', weight:1,    coin:60, lv:6 },
+  { name:'紫圈圈', color:'#a44be0', weight:0.35, coin:200, lv:8 },
+  { name:'彩色圈圈', color:'rainbow', weight:0.07, coin:1000, lv:15 }, // 滿級大獎
+];
+const SQUARES = [ // 方塊：介於圈圈和寶石之間，不分大小。chance 是每顆的基本機率（%），crystals 是收成送的水晶幣
+  { name:'紅方塊', color:'#e5484d', chance:0.15,  crystals:1, lv:7 },
+  { name:'橙方塊', color:'#f5862b', chance:0.12,  crystals:1, lv:8 },
+  { name:'黃方塊', color:'#f4c920', chance:0.09,  crystals:1, lv:9 },
+  { name:'綠方塊', color:'#3fae5a', chance:0.07,  crystals:1, lv:10 },
+  { name:'藍方塊', color:'#2f9bf0', chance:0.055, crystals:2, lv:11 },
+  { name:'靛方塊', color:'#343a9c', chance:0.045, crystals:2, lv:12 },
+  { name:'紫方塊', color:'#a44be0', chance:0.036, crystals:3, lv:13 },
+];
+const JEWELS = [ // 寶石：另外抽，不分大小。chance 是每顆的基本機率（%），gems 是收成送的鑽石幣，vein 是礦脈售價（圈幣）
+  { name:'紅寶石', color:'#e0233a', chance:0.036,  gems:1,  lv:9, vein:2000 },
+  { name:'橙寶石', color:'#f07a14', chance:0.027, gems:2,  lv:10, vein:3000 },
+  { name:'黃寶石', color:'#ecb800', chance:0.02, gems:3,  lv:11, vein:4500 },
+  { name:'綠寶石', color:'#1f9d4c', chance:0.013, gems:5,  lv:12, vein:6500 },
+  { name:'藍寶石', color:'#1b84e4', chance:0.008, gems:8,  lv:13, vein:9000 },
+  { name:'靛寶石', color:'#3038b0', chance:0.005, gems:12, lv:14, vein:12000 },
+  { name:'紫寶石', color:'#9333d6', chance:0.0025, gems:20, lv:15, vein:15000 },
+  { name:'鑽石',   color:'#8fd3f2', chance:0.0012, gems:50, lv:20, vein:30000 }, // 最終大獎
+];
+const SIZES = [ // 大小與顏色各自抽；r 是半徑倍率，mult 是收成價倍率
+  { name:'小',   weight:62, r:0.58, mult:1, lv:1 },
+  { name:'中',   weight:25, r:0.8,  mult:2, lv:1 },
+  { name:'大',   weight:10, r:1.02, mult:4, lv:3 },
+  { name:'特大', weight:3,  r:1.3,  mult:10, lv:5 },
+];
+const FOODS = [ // tilt 越大越容易出稀有；price 是 [Lv 1 價格, 每級加價]；bonus 是收成價倍率
+  { name:'快速養分', min:5,   tilt:1.12, price:[20, 16], bonus:1, note:'稀有較多' },
+  { name:'標準養分', min:60,  tilt:1.0,  price:[0, 0],  bonus:1, note:'稀有普通' }, // 一定要留一種免費，才不會卡關
+  { name:'長效養分', min:240, tilt:0.9,  price:[10, 5], bonus:2, note:'收成價 2 倍' },
+];
+const foodCost = i => FOODS[i].price[0] + FOODS[i].price[1] * (S.lv - 1);
+const SKIP_MIN = 10;        // 時間加速器每按一下前進幾分鐘；設 0 就隱藏加速與重新開始按鈕
+const LV_TILT = 0.005;     // 每升一級，稀有機率微升多少
+const RARE_FROM = 4;       // 從藍色起算稀有
+const PITY = 80;           // 連續收成這麼多顆沒有稀有，下一顆保底
+const BASE_SLOTS = 14, MAX_LV = 20;
+const slotsFor = lv => BASE_SLOTS + Math.min(lv - 1, 9) + Math.max(0, lv - 10) * 3; // Lv 10 前每級多 1 格，之後每級多 3 格
+const MEDALS = [[200,'金牌'],[50,'銀牌'],[10,'銅牌']];
+// 升到下一級的價格：第一個是 Lv 1 → 2
+const COSTS = [100, 130, 260, 350, 600, 1100, 1650, 3300, 5300, 9400, 14000, 19000, 27000, 37000, 38000, 40000, 42000, 45000, 50000];
+const upCost = lv => COSTS[lv - 1];
+// 重複圖案：寬、高、SVG 內容
+const tile = (w, h, body) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`)}")`;
+// 和風傳統花紋
+const asanoha = color => { // 麻葉：三角格線，加上每個三角形中心到頂點的線
+  const a = 44, h = a * 0.866; let d = '';
+  for (let y = -1; y < 3; y++) for (let x = -2; x < 3; x++) {
+    const X = x * a + (y & 1 ? 0 : a / 2), Y = y * h;
+    d += `M${X} ${Y}h${a}M${X} ${Y}l${a / 2} ${h}M${X} ${Y}l${-a / 2} ${h}`;
+    d += `M${X} ${Y}v${h * 2 / 3}M${X - a / 2} ${Y + h}L${X} ${Y + h * 2 / 3}L${X + a / 2} ${Y + h}`;
+    d += `M${X + a / 2} ${Y + h}v${-h * 2 / 3}M${X} ${Y}L${X + a / 2} ${Y + h / 3}L${X + a} ${Y}`;
+  }
+  return tile(a, h * 2, `<path d="${d}" fill="none" stroke="${color}" stroke-width="1.4"/>`);
+};
+const seigaiha = (bg, line) => { // 青海波：下排蓋住上排的同心圓
+  let out = '';
+  for (let k = 0; k <= 4; k++) for (let x = -1; x < 3; x++)
+    for (const q of [23, 16, 9]) out += `<circle cx="${x * 48 + (k % 2 ? 0 : 24)}" cy="${k * 12}" r="${q}" fill="${bg}" stroke="${line}" stroke-width="1.8"/>`;
+  return tile(48, 24, out);
+};
+const wisteria = () => { // 紫藤：一串串往下垂的花
+  let out = '';
+  for (const [cx, top, rows] of [[24, 0, 11], [70, 30, 8], [108, 0, 9]])
+    for (let k = 0; k < rows; k++) {
+      const n = Math.max(1, Math.round(3.6 * (1 - k / rows)));
+      for (let i = 0; i < n; i++) out += `<ellipse cx="${cx + (i - (n - 1) / 2) * 9 + (k % 2) * 3}" cy="${top + 6 + k * 9}" rx="5" ry="4" fill="${k % 3 ? '#8f78cf' : '#b7a3ea'}" fill-opacity=".42"/>`;
+    }
+  return tile(134, 150, out);
+};
+const lily = (cx, cy, k, foot) => { // 彼岸花：往外捲的花瓣、細長花蕊、一根莖
+  let petals = '', hairs = '', tips = '';
+  for (let i = 0; i < 9; i++) {
+    const a = Math.PI * (1.08 + i * 0.105), c = Math.cos(a), q = Math.sin(a);
+    const X = cx + c * 30 * k, Y = cy + q * 20 * k + Math.abs(c) * 9 * k;
+    petals += `M${cx} ${cy}Q${cx + c * 24 * k} ${cy + q * 38 * k} ${X} ${Y}Q${cx + c * 17 * k} ${cy + q * 27 * k} ${cx} ${cy}`;
+    const hx = cx + c * 42 * k, hy = cy + q * 36 * k - 4 * k;
+    hairs += `M${cx} ${cy}Q${cx + c * 40 * k} ${cy + q * 14 * k} ${hx} ${hy}`;
+    tips += `<circle cx="${hx}" cy="${hy}" r="${1.5 * k}"/>`;
+  }
+  return `<path d="M${cx} ${cy}Q${cx + 3} ${(cy + foot) / 2} ${cx} ${foot}" stroke="#3f6b4a" stroke-width="${2.4 * k}" fill="none"/>`
+    + `<path d="${hairs}" stroke="#e8505a" stroke-width="${1.1 * k}" fill="none"/><g fill="#ffb3a8">${tips}</g><path d="${petals}" fill="#cf2435" stroke="#f0626a" stroke-width=".6"/>`;
+};
+const petal = (x, y, a) => `<path transform="translate(${x} ${y}) rotate(${a})" d="M0-7C6-5 6 4 0 7C-6 4-6-5 0-7z" fill="#f7b9cb"/>`;
+// 韓國傳統花紋
+const ring5 = (cx, cy, dist, rx, ry, fill, n = 5) => Array.from({ length:n }, (_, i) =>
+  `<ellipse cx="${cx}" cy="${cy - dist}" rx="${rx}" ry="${ry}" transform="rotate(${i * 360 / n} ${cx} ${cy})" fill="${fill}"/>`).join('');
+const mugunghwa = (cx, cy, k) => `<g transform="translate(${cx} ${cy}) scale(${k})">${ring5(0, 0, 11, 8.5, 11, '#f3bcd3')}${ring5(0, 0, 5, 2.6, 6, '#d9688f')}<path d="M0 0L4-9" stroke="#fff3c4" stroke-width="3" stroke-linecap="round"/></g>`;
+const lotus = (cx, cy) => ring5(cx, cy, 19, 7, 10, '#2f7f8c', 8) + ring5(cx, cy, 13, 5.5, 8, '#b5533c', 8) + ring5(cx, cy, 8, 3.6, 5.5, '#d9a441', 8) + `<circle cx="${cx}" cy="${cy}" r="4.5" fill="#f0e2b6"/>`;
+const hanok = (x, y, w, c) => // 屋簷兩端上翹的瓦房剪影，窗戶透光
+  `<path d="M${x} ${y + 16}Q${x + w * 0.16} ${y + 18} ${x + w * 0.26} ${y}H${x + w * 0.74}Q${x + w * 0.84} ${y + 18} ${x + w} ${y + 16}L${x + w * 0.95} ${y + 25}Q${x + w / 2} ${y + 31} ${x + w * 0.05} ${y + 25}z" fill="${c}"/>`
+  + `<path d="M${x + w * 0.14} ${y + 26}h${w * 0.72}V140H${x + w * 0.14}z" fill="${c}"/>`
+  + [0.24, 0.43, 0.62].map(q => `<rect x="${x + w * q}" y="${y + 36}" width="${w * 0.13}" height="15" fill="#f2c56b" fill-opacity=".8"/><path d="M${x + w * (q + 0.065)} ${y + 36}v15M${x + w * q} ${y + 43.5}h${w * 0.13}" stroke="${c}" stroke-width="1.3"/>`).join('');
+// 花牌（花札）
+const put = (x, y, k, a, body) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})">${body}</g>`;
+const plum = c => ring5(0, 0, 7, 5.6, 5.6, c) + '<circle r="3" fill="#f6d77a"/>' + ring5(0, 0, 4.5, 0.8, 0.8, '#f6d77a');
+const kiku = (c, d) => ring5(0, 0, 13, 2.7, 6.5, c, 16) + ring5(0, 0, 7.5, 2, 4.5, d, 12) + `<circle r="3.4" fill="${c}"/>`;
+const pine = c => `<path d="M-15 0A15 15 0 0 1 15 0z" fill="${c}"/><path d="M0 0V-14M0 0L-7-12M0 0L7-12M0 0L-12-7M0 0L12-7" stroke="#fff" stroke-opacity=".45" stroke-width="1"/>`;
+const maple = c => { // 五裂的楓葉
+  const lobes = [[175, 0.72], [-140, 0.92], [-90, 1.05], [-40, 0.92], [5, 0.72]], P = (a, q) => `${(Math.cos(a * Math.PI / 180) * q).toFixed(1)} ${(Math.sin(a * Math.PI / 180) * q).toFixed(1)}`;
+  const pts = lobes.flatMap(([a, q], i) => [P(a - 11, q * 9.5), P(a, q * 15), P(a + 11, q * 9.5), ...(i < 4 ? [P(a + 23, 5.5)] : [])]);
+  return `<path d="M${pts.join('L')}L2 5L-2 5z" fill="${c}"/><path d="M0 3V13" stroke="${c}" stroke-width="1.6"/>`;
+};
+const card = scene => `<rect x="-22" y="-33" width="44" height="66" rx="5" fill="#a3261f"/><rect x="-18" y="-29" width="36" height="58" rx="2" fill="#f7eedb"/>${scene}`;
+const CARDS = {
+  moon:'<rect x="-18" y="-29" width="36" height="58" rx="2" fill="#cf4a33"/><circle cy="-10" r="12" fill="#fff6dc"/><path d="M-18 29V14Q0-4 18 14V29z" fill="#1c1a1f"/>',
+  pine:'<circle cx="6" cy="-15" r="9" fill="#d23a2c"/>' + put(-5, 8, 0.75, 0, pine('#23513a')) + put(6, 22, 0.75, 0, pine('#23513a')),
+  plum:'<path d="M-14 26Q-4 4 10-24" stroke="#3a2a28" stroke-width="2.4" fill="none"/>' + put(-6, -10, 0.8, 0, plum('#cf2f3c')) + put(7, 6, 0.8, 20, plum('#cf2f3c')),
+  maple:put(-4, -11, 0.85, -15, maple('#d9502a')) + put(5, 13, 0.85, 25, maple('#e58a2b')),
+};
+// 韓國花鬪：「光」字印、短籤、大紅邊的牌
+const seal = '<circle r="6.5" fill="#d3202a"/><text y="3" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff" font-family="serif">光</text>';
+const ribbon = c => `<path d="M-6-24L6-27V23L0 19L-6 26z" fill="${c}"/><path d="M-3-20V18" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/>`;
+const hwatu = scene => `<rect x="-20" y="-32" width="40" height="64" rx="4" fill="#d3202a"/><rect x="-17" y="-29" width="34" height="58" rx="1.5" fill="#fdfbf4"/>${scene}`;
+const HWATU = {
+  sun:'<circle cx="5" cy="-14" r="9" fill="#d3202a"/>' + put(-3, 14, 0.85, 0, pine('#17181c')) + put(4, 25, 0.8, 0, pine('#17181c')) + put(-10, -21, 0.75, 0, seal),
+  moon:'<rect x="-17" y="-29" width="34" height="58" rx="1.5" fill="#d3202a"/><circle cy="-9" r="12" fill="#fdfbf4"/><path d="M-17 29V13Q0-3 17 13V29z" fill="#17181c"/>' + put(-10, 21, 0.75, 0, seal),
+  red:put(-7, -12, 0.75, 0, plum('#d3202a')) + put(8, 16, 0.7, 20, plum('#d3202a')) + put(3, 0, 0.8, 8, ribbon('#d3202a')),
+  blue:put(-7, 14, 0.7, 0, maple('#d3202a')) + put(8, -15, 0.7, 30, maple('#e8a21c')) + put(0, 0, 0.8, -8, ribbon('#24449c')),
+};
+const THEMES = { // 培養台外觀：bg 底色、img 圖案、ring 空格、ink 文字、edge 圈圈外框（深色底才需要）
+  plain:{ bg:'#fbfcf8', ring:'#e1e8e2', ink:'#26302c' },
+  mint: { bg:'#dff3ea', ring:'#c3e0d3', ink:'#1d3a30' },
+  sakura:{ bg:'#fde9ee', ring:'#f3cfd9', ink:'#4a2430' },
+  ice:  { bg:'#d9ecfa', ring:'#b4d3ea', ink:'#17344a', img:tile(72, 72, '<g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M20 8v24M9.6 14l20.8 12M30.4 14L9.6 26M16 10l4 4l4-4M16 30l4-4l4 4"/><path d="M56 44v24M45.6 50l20.8 12M66.4 50L45.6 62M52 46l4 4l4-4M52 66l4-4l4 4"/></g>') },
+  night:{ bg:'#182038', ring:'#2f3a5c', ink:'#f3f0e2', edge:'#c9d2ee' },
+  stars:{ bg:'#0c1026', ring:'#273056', ink:'#fff6d8', edge:'#d9def5', stars:true, icon:tile(48, 48, '<g fill="#fff6d8"><circle cx="10" cy="12" r="1.6"/><circle cx="30" cy="8" r="1"/><circle cx="38" cy="26" r="1.8"/><circle cx="18" cy="32" r="1.2"/><circle cx="28" cy="41" r="1.5"/></g>') },
+  dots: { bg:'#fdf6e6', ring:'#e9d9b4', ink:'#4a3a1a', img:tile(36, 36, '<g fill="#f3e2b8"><circle cx="9" cy="9" r="5"/><circle cx="27" cy="27" r="5"/></g>') },
+  plaid:{ bg:'#eef4fb', ring:'#c5d5e8', ink:'#1f3550', img:tile(48, 48, '<g fill="#a9c4e4" fill-opacity=".28"><path d="M0 0h24v48H0z"/><path d="M0 0h48v24H0z"/></g>') },
+  candy:{ bg:'#fff3f5', ring:'#f0c9d2', ink:'#5a2433', img:tile(40, 40, '<path d="M0 20L20 0h20L0 40zM20 40L40 20v20z" fill="#fbdde4"/>') },
+  waves:{ bg:'#dff1f7', ring:'#aed3e0', ink:'#12384a', img:tile(60, 30, '<g fill="none" stroke="#b4dbe8" stroke-width="3"><path d="M0 10q15-12 30 0t30 0"/><path d="M0 25q15-12 30 0t30 0"/></g>') },
+  cloud:{ bg:'#cfe6f8', ring:'#a5c9e4', ink:'#1a3b58', img:tile(120, 90, '<g fill="#fff" fill-opacity=".75"><path d="M18 40a10 10 0 0 1 2-20a14 14 0 0 1 26-3a11 11 0 0 1 12 23z"/><path d="M76 80a8 8 0 0 1 2-16a11 11 0 0 1 20-2a9 9 0 0 1 10 18z"/></g>') },
+  paws: { bg:'#f7efe6', ring:'#dcc9b4', ink:'#4a3524', img:tile(80, 80, '<g fill="#e8d6c2"><g><ellipse cx="22" cy="28" rx="9" ry="7"/><circle cx="11" cy="19" r="3.6"/><circle cx="18" cy="13" r="3.8"/><circle cx="26" cy="13" r="3.8"/><circle cx="33" cy="19" r="3.6"/></g><g transform="translate(40 40)"><ellipse cx="22" cy="28" rx="9" ry="7"/><circle cx="11" cy="19" r="3.6"/><circle cx="18" cy="13" r="3.8"/><circle cx="26" cy="13" r="3.8"/><circle cx="33" cy="19" r="3.6"/></g></g>') },
+  leaf: { bg:'#eaf3df', ring:'#c3d8ad', ink:'#2b4020', img:tile(80, 80, '<g fill="#cfe3ba" stroke="#b7d19d" stroke-width="1.2"><path d="M10 34q2-22 26-24q0 24-26 24zM12 32L32 14"/><path d="M70 74q-22-2-24-26q24 0 24 26zM68 72L50 52"/></g>') },
+  ichimatsu:{ bg:'#1f6b54', ring:'#4d9a82', ink:'#eafff5', edge:'#d6efe4', img:tile(56, 56, '<path d="M0 0h28v28H0zM28 28h28v28H28z" fill="#14231e"/>') },
+  asanoha:{ bg:'#fbdfe3', ring:'#e3aeb8', ink:'#5c2431', img:asanoha('#f0bcc6') },
+  uroko:{ bg:'#fff4d6', ring:'#dfbf7c', ink:'#5a3a08', edge:'#a8741c', img:tile(40, 34, '<path d="M0 34L20 0L40 34z" fill="#fbdc94"/>') },
+  seigaiha:{ bg:'#12334f', ring:'#4f86a8', ink:'#e6f6ff', edge:'#cfe6f4', img:seigaiha('#12334f', '#2b5f85') },
+  flame:{ bg:'#2b0f12', ring:'#7a3a30', ink:'#ffe6c4', edge:'#f6d3ae', img:tile(84, 84, '<g fill="#7c2417" fill-opacity=".75"><path d="M22 40c-12-2-14-14-7-22c1 5 3 6 5 6c-2-9 2-15 8-20c0 8 8 12 8 22c0 8-5 14-14 14z"/><path d="M64 82c-12-2-14-14-7-22c1 5 3 6 5 6c-2-9 2-15 8-20c0 8 8 12 8 22c0 8-5 14-14 14z"/></g><g fill="#c4561f" fill-opacity=".6"><path d="M23 38c-6-1-7-7-3-12c1 3 2 3 3 3c0-4 1-6 4-9c0 5 4 6 4 11c0 4-3 7-8 7z"/><path d="M65 80c-6-1-7-7-3-12c1 3 2 3 3 3c0-4 1-6 4-9c0 5 4 6 4 11c0 4-3 7-8 7z"/></g>') },
+  fuji:{ bg:'#1d1636', ring:'#54458a', ink:'#f3ecff', edge:'#ddd3f7', img:wisteria() },
+  raimon:{ bg:'#23262e', ring:'#59563c', ink:'#fff3c0', edge:'#f1e6b4', img:tile(40, 40, '<path d="M5 36V5h30v26H12V12h16v12h-9v-5" fill="none" stroke="#a88f2c" stroke-opacity=".6" stroke-width="2.4"/>') },
+  kasumi:{ bg:'#dcdcf0', ring:'#b6b6d8', ink:'#2f2f55', img:tile(180, 120, '<g fill="#fff" fill-opacity=".62"><rect x="10" y="16" width="96" height="11" rx="5.5"/><rect x="34" y="27" width="100" height="11" rx="5.5"/><rect x="22" y="38" width="58" height="11" rx="5.5"/></g><g fill="#c3b9e6" fill-opacity=".55"><rect x="84" y="74" width="84" height="11" rx="5.5"/><rect x="62" y="85" width="88" height="11" rx="5.5"/><rect x="96" y="96" width="54" height="11" rx="5.5"/></g>') },
+  fubuki:{ bg:'#4b2f52', ring:'#7d5a84', ink:'#ffeef4', edge:'#f6dbe6', petals:true, icon:tile(48, 48, petal(13, 14, 30) + petal(33, 20, -40) + petal(20, 36, 80)) },
+  higan: { bg:'#141a33', ring:'#3a4470', ink:'#ffe9e4', edge:'#e3dcee',
+    img:`${tile(150, 130, lily(40, 52, 1, 130) + lily(112, 78, 0.8, 130))}, radial-gradient(circle at 80% 14%, #f6efcf 0 26px, rgba(246,239,207,.2) 27px, transparent 80px)`,
+    repeat:'repeat-x, no-repeat', at:'left bottom, 0 0', icon:tile(48, 48, lily(24, 28, 0.55, 48)) },
+  munsal:{ bg:'#fbf4e4', ring:'#dcc7a0', ink:'#4a3417', img:tile(56, 56, '<path d="M10 0v56M46 0v56M0 10h56M0 46h56M22 10v36M34 10v36M10 22h36M10 34h36" fill="none" stroke="#dfc9a0" stroke-width="2.4"/>') },
+  latte: { bg:'#fffaf0', ring:'#e0cdb2', ink:'#54402a', img:tile(64, 64, '<g fill="#f0e2cc"><path d="M0 0h32v32H0zM32 32h32v32H32z"/></g>') },
+  saekdong:{ bg:'#fdf3ee', ring:'#d8c2c2', ink:'#43324a', img:tile(140, 20, ['#f6d3d3', '#fbe6c4', '#fdf6cf', '#d8ecd4', '#d2e6f5', '#ded6f0', '#fdf8f2'].map((c, i) => `<path d="M${i * 20} 0h20v20h-20z" fill="${c}"/>`).join('')) },
+  jogakbo:{ bg:'#f4efe6', ring:'#cdbfae', ink:'#40342c', img:tile(120, 120, [[0,0,46,34,'#f3d9d2'],[46,0,30,52,'#d9e6d3'],[76,0,44,30,'#f6ebc8'],[0,34,46,48,'#d5e2ee'],[46,52,30,30,'#f4e1ea'],[76,30,44,52,'#e3dbef'],[0,82,32,38,'#f8efd4'],[32,82,44,38,'#d3e8e4'],[76,82,44,38,'#f5dccb']].map(([x, y, w, h, c]) => `<path d="M${x} ${y}h${w}v${h}h${-w}z" fill="${c}" stroke="#fff" stroke-width="2"/>`).join('')) },
+  celadon:{ bg:'#c3dbcd', ring:'#96b9a6', ink:'#1f4033', img:tile(110, 100, ['8 14', '62 62'].map(p => `<g transform="translate(${p})" fill="none" stroke="#f2faf4" stroke-opacity=".8" stroke-width="2" stroke-linecap="round"><path d="M2 20q-4-9 5-11q3-10 13-6q9-5 13 4q9 1 6 9q-2 5-9 4H8q-5 1-6 0"/><path d="M13 13q5-5 8 0q1 4-3 4M27 13q4-4 7 0"/><path d="M12 25h20M18 30h16"/></g>`).join('')) },
+  mugung:{ bg:'#f6f4fb', ring:'#d4cbe4', ink:'#4b2f4a', img:tile(110, 110, mugunghwa(28, 28, 0.9) + mugunghwa(82, 82, 0.72) + '<g fill="#cfe0c8"><path d="M74 24q10-10 18 0q-9 9-18 0z"/><path d="M16 84q10-10 18 0q-9 9-18 0z"/></g>') },
+  dancheong:{ bg:'#17443f', ring:'#4d8579', ink:'#fff0cc', edge:'#f1e3bd', img:tile(96, 96, `<g opacity=".62">${lotus(48, 48)}${[[0,0],[96,0],[0,96],[96,96]].map(p => lotus(...p)).join('')}</g>`) },
+  hanok: { bg:'#1b2145', ring:'#454f86', ink:'#fff0d6', edge:'#dcdff2',
+    img:`${tile(260, 140, hanok(118, 52, 130, '#11152f') + hanok(6, 76, 118, '#0b0e22'))}, radial-gradient(circle at 20% 12%, #fbeec2 0 20px, rgba(251,238,194,.18) 21px, transparent 70px), linear-gradient(#1b2145 30%, #4a3a6b)`,
+    repeat:'repeat-x, no-repeat, no-repeat', at:'left bottom, 0 0, 0 0', icon:tile(48, 48, '<g transform="translate(-3 -20) scale(.45)">' + hanok(6, 76, 108, '#0b0e22') + '</g>') },
+  hume:  { bg:'#fbf3e4', ring:'#dcc4a8', ink:'#4a2520', img:tile(120, 120, '<g opacity=".42"><path d="M-6 96Q30 84 44 52T96 6M44 52Q66 58 82 82" fill="none" stroke="#5a4038" stroke-width="3" stroke-linecap="round"/>' + put(28, 72, 1.1, 0, plum('#d8434f')) + put(62, 34, 0.9, 25, plum('#d8434f')) + put(84, 84, 1.1, 10, plum('#d8434f')) + '</g>'), icon:tile(48, 48, '<path d="M4 44Q18 30 40 4" stroke="#8d756b" stroke-width="3" fill="none"/>' + put(17, 29, 1, 0, plum('#e07a82')) + put(33, 15, 0.8, 20, plum('#e07a82'))) },
+  hmomiji:{ bg:'#fdf1df', ring:'#e2c39c', ink:'#54290f', img:tile(110, 110, '<g opacity=".4">' + put(26, 28, 1.25, -20, maple('#d9502a')) + put(82, 50, 1, 35, maple('#e58a2b')) + put(38, 86, 0.95, 70, maple('#c93a2a')) + '</g>') },
+  hkiku: { bg:'#f3eefa', ring:'#cfc3e2', ink:'#3b2a55', img:tile(110, 110, '<g opacity=".5">' + put(28, 28, 1.15, 0, kiku('#e8b93a', '#f6da83')) + put(83, 83, 1.15, 10, kiku('#e8b93a', '#f6da83')) + put(83, 26, 0.6, 0, kiku('#b99ae0', '#ddccf3')) + put(28, 84, 0.6, 0, kiku('#b99ae0', '#ddccf3')) + '</g>') },
+  hmatsu:{ bg:'#f8f0de', ring:'#cfc09c', ink:'#1f3d2c', img:`${tile(120, 84, '<g opacity=".45">' + put(30, 34, 1.4, 0, pine('#2d6a4b')) + put(90, 34, 1.4, 0, pine('#2d6a4b')) + put(0, 76, 1.4, 0, pine('#2d6a4b')) + put(60, 76, 1.4, 0, pine('#2d6a4b')) + put(120, 76, 1.4, 0, pine('#2d6a4b')) + '</g>')}, radial-gradient(circle at 78% 16%, rgba(210,58,44,.35) 0 46px, transparent 47px)`,
+    repeat:'repeat-x, no-repeat', at:'left bottom, 0 0', icon:tile(48, 48, '<circle cx="33" cy="14" r="9" fill="#d23a2c" fill-opacity=".6"/>' + put(16, 28, 0.9, 0, pine('#2d6a4b')) + put(31, 42, 0.9, 0, pine('#2d6a4b'))) },
+  hsusuki:{ bg:'#8f2b25', ring:'#bd6257', ink:'#fff0d4', edge:'#ffe7c9',
+    img:`${tile(400, 150, '<path d="M0 150V96Q100 20 200 84Q300 30 400 96V150z" fill="#1b181c"/><path d="' + Array.from({ length:26 }, (_, i) => `M${8 + i * 15} ${96 - 34 * Math.sin((i % 13) / 12 * Math.PI)}q4-16 ${10 + i % 3 * 3}-24`).join('') + '" fill="none" stroke="#d9b98a" stroke-opacity=".55" stroke-width="1.6"/>')}, radial-gradient(circle at 50% 38%, rgba(255,243,214,.34) 0 92px, transparent 93px)`,
+    repeat:'repeat-x, no-repeat', at:'center bottom, 0 0', icon:tile(48, 48, '<circle cx="24" cy="20" r="13" fill="#fff3d6"/><path d="M0 48V38Q24 20 48 38V48z" fill="#1b181c"/>') },
+  hcards:{ bg:'#1d4437', ring:'#4a7d6a', ink:'#fff4d8', edge:'#e4efe0', img:tile(170, 190, '<g opacity=".5">' + put(42, 46, 1, -12, card(CARDS.moon)) + put(126, 52, 1, 9, card(CARDS.pine)) + put(44, 142, 1, 14, card(CARDS.plum)) + put(128, 146, 1, -8, card(CARDS.maple)) + '</g>'),
+    icon:tile(48, 48, put(17, 24, 0.6, -10, card(CARDS.moon)) + put(33, 25, 0.6, 10, card(CARDS.maple))) },
+  kback: { bg:'#a3242b', ring:'#cf6a6a', ink:'#ffeedd', edge:'#ffe3d6', img:tile(24, 24, '<path d="M0 0L24 24M24 0L0 24" stroke="#bd3a40" stroke-width="1.6"/><circle cx="12" cy="12" r="2.2" fill="#8c1a21"/><circle r="2.2" fill="#8c1a21"/><circle cx="24" r="2.2" fill="#8c1a21"/><circle cy="24" r="2.2" fill="#8c1a21"/><circle cx="24" cy="24" r="2.2" fill="#8c1a21"/>') },
+  hongdan:{ bg:'#fdf6ea', ring:'#e3cbb2', ink:'#5a1d1d', img:tile(130, 130, '<g opacity=".4">' + put(34, 36, 1.05, 12, ribbon('#d3202a')) + put(98, 98, 1.05, -10, ribbon('#d3202a')) + put(96, 32, 1.2, 0, plum('#d3202a')) + put(32, 98, 1.2, 20, plum('#d3202a')) + '</g>'),
+    icon:tile(48, 48, '<g opacity=".7">' + put(17, 24, 0.75, 8, ribbon('#d3202a')) + put(34, 24, 0.95, 0, plum('#d3202a')) + '</g>') },
+  cheongdan:{ bg:'#eef2fb', ring:'#c3cfe6', ink:'#1c2f66', img:tile(130, 130, '<g opacity=".42">' + put(34, 36, 1.05, -12, ribbon('#24449c')) + put(98, 98, 1.05, 10, ribbon('#24449c')) + put(96, 34, 1.15, 15, maple('#d3202a')) + put(32, 98, 1, 0, kiku('#e8a21c', '#f5cf73')) + '</g>'),
+    icon:tile(48, 48, '<g opacity=".7">' + put(16, 24, 0.75, -8, ribbon('#24449c')) + put(33, 25, 0.9, 15, maple('#d3202a')) + '</g>') },
+  gwang: { bg:'#fffaf0', ring:'#e6cfb4', ink:'#5a1717', img:tile(92, 92, '<g opacity=".3">' + put(23, 23, 2.3, 0, seal) + put(69, 69, 2.3, 0, seal) + '</g>'), icon:tile(48, 48, '<g opacity=".75">' + put(24, 24, 2.6, 0, seal) + '</g>') },
+  beotkkot:{ bg:'#fdeef2', ring:'#efc3d0', ink:'#5c1f38',
+    img:`${tile(96, 74, '<g opacity=".6"><path d="M0 26H96V62Q84 74 72 62Q60 74 48 62Q36 74 24 62Q12 74 0 62z" fill="#d3202a"/><path d="M12 26v40M36 26v40M60 26v40M84 26v40" stroke="#fdfbf4" stroke-width="7"/><path d="M0 26H96" stroke="#24449c" stroke-width="6"/></g>')}, ${tile(120, 96, '<g opacity=".55">' + put(24, 24, 1.2, 0, plum('#f08aa8')) + put(82, 20, 0.9, 20, plum('#f08aa8')) + put(56, 60, 1.05, 10, plum('#f08aa8')) + put(108, 72, 1.15, 30, plum('#f08aa8')) + '</g>')}`,
+    repeat:'repeat-x, repeat', at:'left bottom, 0 0', icon:tile(48, 48, put(15, 14, 1, 0, plum('#f08aa8')) + put(35, 18, 0.8, 20, plum('#f08aa8')) + '<path d="M0 30H48V48H0z" fill="#d3202a" fill-opacity=".7"/><path d="M8 30v18M24 30v18M40 30v18" stroke="#fdfbf4" stroke-width="5"/><path d="M0 30H48" stroke="#24449c" stroke-width="4"/>') },
+  blanket:{ bg:'#4a5236', ring:'#7d8762', ink:'#fff6da', edge:'#eef0dc',
+    img:`${tile(176, 184, '<g>' + put(46, 46, 1.05, 10, hwatu(HWATU.sun)) + put(130, 50, 1.05, -14, hwatu(HWATU.red)) + put(44, 138, 1.05, -8, hwatu(HWATU.blue)) + put(132, 140, 1.05, 12, hwatu(HWATU.moon)) + '</g><g fill="#4a5236" fill-opacity=".48">' + [[46, 46, 10], [130, 50, -14], [44, 138, -8], [132, 140, 12]].map(([x, y, a]) => put(x, y, 1.05, a, '<rect x="-20" y="-32" width="40" height="64" rx="4"/>')).join('') + '</g>')}, linear-gradient(#a3242b, #a3242b), linear-gradient(#a3242b, #a3242b), repeating-linear-gradient(45deg, rgba(255,255,255,.03) 0 2px, transparent 2px 5px)`,
+    repeat:'repeat, no-repeat, no-repeat, repeat', at:'0 0, 0 14px, 0 calc(100% - 14px), 0 0', size:'auto, 100% 7px, 100% 7px, auto',
+    icon:tile(48, 48, put(17, 24, 0.62, -10, hwatu(HWATU.sun)) + put(33, 25, 0.62, 10, hwatu(HWATU.moon))) },
+  aurora:{ bg:'#0d1b2e', ring:'#2c4560', ink:'#eafff6', edge:'#d4f3ea', img:'linear-gradient(160deg, transparent 10%, rgba(64,220,170,.38) 32%, transparent 52%), linear-gradient(200deg, transparent 28%, rgba(120,110,240,.42) 55%, transparent 78%), linear-gradient(170deg, transparent 55%, rgba(40,160,200,.34) 80%, transparent)' },
+  royal:{ bg:'#3a1226', ring:'#6b3450', ink:'#ffe9b0', edge:'#f3dca0', img:tile(48, 48, '<g fill="none" stroke="#c99a3f" stroke-opacity=".45" stroke-width="1.5"><path d="M24 2L46 24L24 46L2 24z"/><path d="M24 14L34 24L24 34L14 24z"/></g>') },
+};
+const MONEY = { coins:'圈幣', crystals:'水晶幣', gems:'鑽石幣' }; // 圈幣靠收成；水晶幣靠收成方塊，或用圈幣換；鑽石幣靠收成寶石，或用水晶幣換
+const CRYSTAL_RATE = 1000;  // 幾圈幣換 1 水晶幣
+const GEM_RATE = 100;       // 幾水晶幣換 1 鑽石幣
+const SHOP = [ // group 是分區標題，tab 是放在哪個分頁（0 道具、1 收成音效、2 背景音樂、3 外觀、4 寶石，沒寫是 0）；get 是換到哪種錢； pay 是用哪種錢買（沒寫就是圈幣）；give 是換到幾顆；lv 是幾級才開賣；price 是 [Lv 1 價格, 每級加價]；once 買一次永久有效；theme 是外觀
+  { group:'道具與設備' },
+  { id:'potion',  name:'稀有藥水', note:'下一次加養分時，稀有機率提高約一半', price:[60, 45] },
+  { id:'instant', name:'催熟劑',   note:'目前的養分立刻跑完，全部長好',     price:[120, 75], perSlot:true }, // 平均要虧錢，不然能無限刷
+  { id:'mist',    name:'保濕器',   note:'永久：枯萎前的緩衝時間變 2 倍',     price:[500, 0],  once:true },
+  { id:'charm',   name:'幸運符',   note:'永久：保底從 80 顆縮短為 50 顆（Lv 4 起）', price:[3, 0], pay:'crystals', once:true },
+  { id:'glove',   name:'金手套',   note:'永久：一筆滑收的加成變 1.5 倍', price:[8, 0], pay:'crystals', once:true },
+  { id:'compass', name:'尋寶羅盤', note:'永久：所有寶石的出現機率變 1.5 倍', price:[15, 0], pay:'gems', once:true },
+  { id:'prism',   name:'彩虹稜鏡', note:'永久：彩色圈圈的出現機率變 2 倍（Lv 15 起）', price:[40, 0], pay:'gems', once:true },
+  { group:'買下礦脈，才會長出那種寶石', tab:4 },
+  ...JEWELS.map((j, i) => ({ id:'vein' + i, name:j.name + '礦脈', note:`永久：會長出${j.name}，每顆送 ${j.gems} 鑽石幣`, price:[j.vein, 0], once:true, lv:j.lv, jewel:i })),
+  { group:'滑圈圈時的聲音', tab:1 },
+  { id:'marimba', name:'木琴',   note:'溫暖的敲擊聲',     price:[600, 0],  once:true, sound:true },
+  { id:'drop',    name:'水滴',   note:'啵、啵、啵',       price:[800, 0],  once:true, sound:true },
+  { id:'chip',    name:'紅白機', note:'復古 8 位元音效',  price:[1000, 0], once:true, sound:true },
+  { id:'chime',   name:'風鈴',   note:'清脆、餘音很長',   price:[5, 0], pay:'crystals', once:true, sound:true },
+  { id:'koto',    name:'古箏',   note:'和風音階的撥弦聲', price:[6, 0], pay:'crystals', once:true, sound:true },
+  { id:'meow',    name:'喵喵',   note:'一群小貓喵喵叫',     price:[8, 0], pay:'crystals', once:true, sound:true },
+  { group:'一直在後面播放的聲音', tab:2 },
+  { id:'rain',    name:'雨聲',     note:'持續的細雨',         price:[800, 0],  once:true, amb:true },
+  { id:'sea',     name:'海浪聲',   note:'一波一波的浪',       price:[1200, 0], once:true, amb:true },
+  { id:'night8',  name:'夏夜蟲鳴', note:'安靜夜裡的蟋蟀',     price:[5, 0],  pay:'crystals', once:true, amb:true },
+  { id:'musicbox', name:'音樂盒',  note:'隨機輕輕彈，不會重複', price:[15, 0], pay:'crystals', once:true, amb:true },
+  { group:'兌換' },
+  { id:'cry1',    name:'1 水晶幣',   note:'用圈幣兌換，換了不能換回來', price:[CRYSTAL_RATE, 0],      give:1, get:'crystals' },
+  { id:'cry10',   name:'10 水晶幣',  note:'一次換 10 顆',               price:[CRYSTAL_RATE * 10, 0], give:10, get:'crystals' },
+  { id:'gem1',    name:'1 鑽石幣',   note:'用水晶幣兌換，換了不能換回來', price:[GEM_RATE, 0], pay:'crystals', give:1, get:'gems' },
+  { group:'一般背景', tab:3 },
+  { id:'mint',    name:'薄荷', note:'淡綠色', price:[300, 0],  once:true, theme:true },
+  { id:'sakura',  name:'櫻花', note:'淡粉色', price:[1200, 0], once:true, theme:true },
+  { id:'dots',    name:'奶油圓點', note:'圖案', price:[800, 0],  once:true, theme:true },
+  { id:'plaid',   name:'藍格紋',   note:'圖案', price:[1000, 0], once:true, theme:true },
+  { id:'candy',   name:'糖果條紋', note:'圖案', price:[1500, 0], once:true, theme:true },
+  { id:'waves',   name:'海浪',     note:'圖案', price:[5, 0], pay:'crystals', once:true, theme:true },
+  { id:'cloud',   name:'白雲',     note:'圖案', price:[5, 0], pay:'crystals', once:true, theme:true },
+  { id:'paws',    name:'貓掌',     note:'圖案', price:[6, 0], pay:'crystals', once:true, theme:true },
+  { id:'leaf',    name:'嫩葉',     note:'圖案', price:[6, 0], pay:'crystals', once:true, theme:true },
+  { id:'night',   name:'夜空', note:'深藍色，圈圈會加亮邊', price:[4, 0], pay:'crystals', once:true, theme:true },
+  { id:'ice',     name:'冰晶', note:'冰藍底加雪花', price:[12, 0], pay:'crystals', once:true, theme:true },
+  { id:'stars',   name:'星空', note:'會閃爍的星星', price:[25, 0], pay:'gems', once:true, theme:true },
+  { id:'aurora',  name:'極光', note:'深色夜空的綠紫光帶', price:[20, 0], pay:'gems', once:true, theme:true },
+  { id:'royal',   name:'皇家金紋', note:'酒紅底金色菱格', price:[30, 0], pay:'gems', once:true, theme:true },
+  { group:'和風背景', tab:3 },
+  { id:'ichimatsu', name:'市松', note:'綠黑方格',     price:[2000, 0], once:true, theme:true },
+  { id:'asanoha',   name:'麻葉', note:'粉色麻葉紋',   price:[2000, 0], once:true, theme:true },
+  { id:'uroko',     name:'鱗紋', note:'黃色三角紋',   price:[2000, 0], once:true, theme:true },
+  { id:'seigaiha',  name:'水波', note:'深藍青海波',   price:[8, 0],  pay:'crystals', once:true, theme:true },
+  { id:'flame',     name:'炎',   note:'暗紅火焰',     price:[8, 0],  pay:'crystals', once:true, theme:true },
+  { id:'fuji',      name:'紫藤', note:'夜裡垂下的紫藤花', price:[20, 0], pay:'gems', once:true, theme:true },
+  { id:'raimon',    name:'雷紋', note:'深灰底金色回紋', price:[2500, 0], once:true, theme:true },
+  { id:'kasumi',    name:'雲霞', note:'淡紫色的橫霞',   price:[8, 0],  pay:'crystals', once:true, theme:true },
+  { id:'fubuki',    name:'櫻吹雪', note:'花瓣會飄落',   price:[15, 0], pay:'crystals', once:true, theme:true },
+  { id:'higan',     name:'彼岸花', note:'月夜裡的紅花', price:[25, 0], pay:'gems', once:true, theme:true },
+  { group:'韓風背景', tab:3 },
+  { id:'latte',     name:'奶油棋盤', note:'韓系咖啡廳風', price:[1500, 0], once:true, theme:true },
+  { id:'munsal',    name:'窗格',   note:'韓屋的木格窗',   price:[2000, 0], once:true, theme:true },
+  { id:'saekdong',  name:'彩緞',   note:'韓服袖子的彩色條紋', price:[2500, 0], once:true, theme:true },
+  { id:'jogakbo',   name:'拼布',   note:'傳統包袱巾的拼布',   price:[8, 0],  pay:'crystals', once:true, theme:true },
+  { id:'celadon',   name:'青瓷',   note:'青瓷色的祥雲紋',     price:[8, 0],  pay:'crystals', once:true, theme:true },
+  { id:'mugung',    name:'無窮花', note:'韓國的國花',         price:[10, 0], pay:'crystals', once:true, theme:true },
+  { id:'dancheong', name:'丹青',   note:'宮殿屋簷的彩繪',     price:[20, 0], pay:'gems', once:true, theme:true },
+  { id:'hanok',     name:'韓屋夜色', note:'月光下亮著燈的瓦房', price:[25, 0], pay:'gems', once:true, theme:true },
+  { group:'花牌背景', tab:3 },
+  { id:'hume',    name:'梅',       note:'枝上的紅梅',     price:[2000, 0], once:true, theme:true },
+  { id:'hmomiji', name:'紅葉',     note:'飄散的楓葉',     price:[2000, 0], once:true, theme:true },
+  { id:'hkiku',   name:'菊',       note:'金色和紫色的菊花', price:[2500, 0], once:true, theme:true },
+  { id:'hmatsu',  name:'松與紅日', note:'松林上的紅太陽', price:[8, 0],  pay:'crystals', once:true, theme:true },
+  { id:'hsusuki', name:'芒草滿月', note:'紅色夜空和大滿月', price:[12, 0], pay:'crystals', once:true, theme:true },
+  { id:'hcards',  name:'花牌滿桌', note:'綠絨桌上散開的花牌', price:[25, 0], pay:'gems', once:true, theme:true },
+  { group:'韓國花鬪背景', tab:3 },
+  { id:'kback',     name:'花鬪牌背', note:'大紅色的牌背',       price:[2000, 0], once:true, theme:true },
+  { id:'hongdan',   name:'紅丹',     note:'紅色短籤和梅花',     price:[2500, 0], once:true, theme:true },
+  { id:'cheongdan', name:'青丹',     note:'藍色短籤、菊花和楓葉', price:[2500, 0], once:true, theme:true },
+  { id:'gwang',     name:'五光',     note:'紅色「光」字印',     price:[8, 0],  pay:'crystals', once:true, theme:true },
+  { id:'beotkkot',  name:'櫻花幕',   note:'三月櫻花和紅白布幕', price:[10, 0], pay:'crystals', once:true, theme:true },
+  { id:'blanket',   name:'毛毯牌局', note:'軍綠毛毯上打花鬪',   price:[25, 0], pay:'gems', once:true, theme:true },
+];
+// 收成音效：parts 是 [頻率倍數, 音量, 長度倍數]；glide 是音高滑到幾倍；scale 是音階（半音）
+const SOUNDS = {
+  pop:    { type:'sine', parts:[[1, 0.16, 1]], glide:1.25 },
+  marimba:{ type:'sine', parts:[[1, 0.2, 1], [3.9, 0.06, 0.35]], len:0.32 },
+  drop:   { type:'sine', parts:[[0.8, 0.2, 1]], glide:2.6, len:0.13 },
+  chip:   { type:'square', parts:[[1, 0.05, 1], [2, 0.025, 0.6]], len:0.12 },
+  chime:  { type:'sine', parts:[[2, 0.09, 1], [5.52, 0.035, 0.6], [10.8, 0.012, 0.35]], len:1.1 },
+  koto:   { type:'sawtooth', parts:[[1, 0.1, 1], [2, 0.03, 0.5]], len:0.6, cut:2600, scale:[0, 1, 5, 7, 8] },
+  meow:   { meow:true },
+};
+const POTION_TILT = 0.15, CHARM_PITY = 50;
+/* ================================ */
+
+const params = new URLSearchParams(location.search);
+const SPEED = Math.max(1, Number(params.get('speed')) || 1); // ?speed=60 測試用，存檔分開
+const KEY = SPEED > 1 ? 'circle-lab-test' : 'circle-lab';
+const MIN = 60000 / SPEED;
+const $ = id => document.getElementById(id);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let S = load() || fresh();
+function fresh() {
+  const now = Date.now();
+  const s = { coins:0, lv:1, got:KINDS.map(() => SIZES.map(() => 0)), dry:0, food:0, end:now, mute:false, slots:[], own:{}, theme:'plain', potion:false, boost:0, crystals:0, gems:0, jewels:JEWELS.map(() => 0), squares:SQUARES.map(() => 0), sound:'pop', amb:'none' };
+  // 開局先送一批長好的，馬上可以滑
+  const gift = [0,1,0,2,0,1,2,0,1,0,2,0,1,0];
+  for (let i = 0; i < BASE_SLOTS; i++) s.slots.push({ t:gift[i], z:i === 6 || i % 4 === 1 ? 1 : 0, at:now - 1000 + i * 60, g:400, j:Math.random() });
+  return s;
+}
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (!s || !Array.isArray(s.slots) || !Array.isArray(s.got[0])) return null;
+    while (s.got.length < KINDS.length) s.got.push(SIZES.map(() => 0)); // 之後新增顏色，舊進度照樣能用
+    while (s.slots.length < slotsFor(s.lv)) s.slots.push(null); // 舊存檔補足格數
+    s.jewels = JEWELS.map((_, i) => s.jewels?.[i] || 0);
+    s.squares = SQUARES.map((_, i) => s.squares?.[i] || 0);
+    if (s.crystals == null) { s.crystals = s.gems || 0; s.gems = 0; } // 舊存檔的鑽石幣是用圈幣換的，轉成水晶幣
+    return { own:{}, theme:'plain', potion:false, boost:0, sound:'pop', amb:'none', ...s };
+  } catch { return null; }
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
+
+/* ---- 規則 ---- */
+const dur = () => FOODS[S.food].min * MIN;
+const grace = () => Math.max(10 * MIN, dur()) * (S.own.mist ? 2 : 1);
+const isRare = s => s.jewel != null || s.sq != null || s.t >= RARE_FROM || s.z >= 2;
+const nameOf = s => s.jewel != null ? JEWELS[s.jewel].name : s.sq != null ? SQUARES[s.sq].name : SIZES[s.z].name + KINDS[s.t].name;
+const unlocks = lv => [...KINDS.filter(k => k.lv === lv).map(k => k.name), ...SIZES.filter(z => z.lv === lv).map(z => z.name + '尺寸'), ...SQUARES.filter(q => q.lv === lv).map(q => q.name), ...JEWELS.filter(j => j.lv === lv).map(j => j.name + '礦脈')].join('、');
+const sum = a => a.reduce((x, y) => x + y, 0);
+const tiltOf = food => FOODS[food].tilt + (S.lv - 1) * LV_TILT + S.boost;
+function rollFrom(list, k, open) { // 逐項看有沒有中，沒中回傳 null
+  let r = Math.random() * 100;
+  for (let i = 0; i < list.length; i++) if (open(list[i], i) && (r -= list[i].chance * k) < 0) return i;
+  return null;
+}
+const rollJewel = food => rollFrom(JEWELS, Math.pow(tiltOf(food), 3) * (S.own.compass ? 1.5 : 1), (j, i) => S.own['vein' + i]);
+const rollSquare = food => rollFrom(SQUARES, Math.pow(tiltOf(food), 3), q => q.lv <= S.lv);
+function roll(list, food, from = 0) {
+  const tilt = tiltOf(food);
+  const w = list.map((k, i) => i < from || k.lv > S.lv ? 0 : k.weight * Math.pow(tilt, i) * (k.color === 'rainbow' && S.own.prism ? 2 : 1));
+  let r = Math.random() * sum(w);
+  for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return i;
+  return from;
+}
+function plant(now, from, span, forced = false) {
+  const D = dur(), g = D * 0.06, at = now + (from + Math.random() * span) * D;
+  if (at + g > S.end) return null;
+  if (!forced && S.dry >= (S.own.charm ? CHARM_PITY : PITY) && S.lv >= KINDS[RARE_FROM].lv) { forced = true; S.dry = 0; }
+  const jewel = forced ? null : rollJewel(S.food);
+  if (jewel != null) return { t:0, z:2, jewel, at, g, j:Math.random(), f:S.food };
+  const sq = forced ? null : rollSquare(S.food);
+  if (sq != null) return { t:0, z:2, sq, at, g, j:Math.random(), f:S.food };
+  return { t:roll(KINDS, S.food, forced ? RARE_FROM : 0), z:roll(SIZES, S.food), at, g, j:Math.random(), forced, f:S.food };
+}
+function wither(now) {
+  let changed = false;
+  for (const s of S.slots)
+    if (s && !s.dead && now > S.end + grace() * (1 + s.j * 0.5)) changed = s.dead = true;
+  if (changed) save();
+}
+function feed(i) {
+  const now = Date.now();
+  wither(now);
+  if (S.coins < foodCost(i) || (S.food === i && now < S.end)) return; // 錢不夠，或同一種還沒用完
+  S.coins -= foodCost(i);
+  S.boost = S.potion ? POTION_TILT : 0; S.potion = false;
+  S.food = i; S.end = now + dur();
+  S.slots = S.slots.map(s => s && s.at <= now ? s : plant(now, 0.04, 0.88, !!(s && s.forced)));
+  save(); ui(); blip(330, 0.12);
+}
+function forward(ms) { // 把所有時間點往前挪，等於時間往後走
+  S.slots.forEach(s => { if (s) s.at -= ms; });
+  S.end -= ms;
+  wither(Date.now());
+}
+const shopCost = it => {
+  const base = it.price[0] + it.price[1] * (S.lv - 1);
+  return it.perSlot ? Math.round(base * slotsFor(S.lv) / (BASE_SLOTS + S.lv - 1) / 10) * 10 : base; // 只有隨格數漲價的才取整到十位
+};
+const wearOf = it => it.theme ? ['theme', 'plain'] : it.sound ? ['sound', 'pop'] : it.amb ? ['amb', 'none'] : null; // [存檔欄位, 預設值]
+function shopState(it) { // 回傳 [按鈕文字, 能不能按]
+  const cost = shopCost(it), pay = it.pay || 'coins', label = `${cost.toLocaleString()} ${MONEY[pay]}`, rich = S[pay] >= cost;
+  const wear = wearOf(it);
+  if (wear && S.own[it.id]) return S[wear[0]] === it.id ? [it.amb ? '關掉' : '換回原樣', true] : ['套用', true];
+  if (it.once && S.own[it.id]) return ['已擁有', false];
+  if (it.lv > S.lv) return [`Lv ${it.lv} 開賣`, false];
+  if (it.id === 'potion' && S.potion) return ['已備好', false];
+  if (it.id === 'instant' && Date.now() >= S.end) return ['要先加養分', false];
+  return [label, rich];
+}
+function buy(it) {
+  if (!shopState(it)[1]) return;
+  const wear = wearOf(it);
+  if (wear && S.own[it.id]) S[wear[0]] = S[wear[0]] === it.id ? wear[1] : it.id;
+  else {
+    S[it.pay || 'coins'] -= shopCost(it);
+    if (it.give) S[it.get] += it.give;
+    if (it.once) S.own[it.id] = true;
+    if (wear) S[wear[0]] = it.id;
+    if (it.id === 'potion') S.potion = true;
+    if (it.id === 'instant') { forward(S.end - Date.now()); $('shop').close(); say('全部長好了！', W / 2, H / 2, 26, 1500); }
+  }
+  save(); ui(); syncAmb();
+  if (it.sound) { demo(S.sound); return; }
+  [659, 880].forEach((f, k) => setTimeout(blip, k * 80, f, 0.15));
+}
+function upgrade() {
+  const cost = upCost(S.lv);
+  if (S.lv >= MAX_LV || S.coins < cost) return;
+  S.coins -= cost; S.lv++;
+  while (S.slots.length < slotsFor(S.lv)) S.slots.push(Date.now() < S.end ? plant(Date.now(), 0.04, 0.4) : null);
+  const got = unlocks(S.lv);
+  if (got) say(`解鎖 ${got}！`, W / 2, H / 2, 28, 2400);
+  if (JEWELS.some(j => j.lv === S.lv)) say('到商店買下，寶石才會出現', W / 2, H / 2 + 34, 17, 3200);
+  save(); layout(); ui(); [523, 659, 784].forEach((f, k) => setTimeout(blip, k * 90, f, 0.2));
+}
+
+/* ---- 畫面 ---- */
+const cv = $('c'), cx = cv.getContext('2d');
+let W = 0, H = 0, R = 20, pos = [], bits = [], texts = [];
+// 位置順序固定打散，等級低時也不會擠在一角
+const GRIDS = [[4, 7, 11], [5, 8, 17], [6, 9, 23]]; // 短邊格數、長邊格數、打散用的步距；格數變多就換密一點的
+const orderOf = (n, step) => [...Array(n).keys()].sort((a, b) => (a * step + 5) % n - (b * step + 5) % n);
+const wob = n => { const x = Math.sin(n * 91.7) * 4373.3; return x - Math.floor(x) - 0.5; };
+function layout() {
+  const box = $('stage').getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  W = box.width; H = box.height;
+  cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const [short, long, step] = GRIDS.find(g => g[0] * g[1] >= S.slots.length) || GRIDS[2];
+  const cols = W > H ? long : short, rows = W > H ? short : long, cw = W / (cols + 0.6), ch = H / (rows + 0.2);
+  R = Math.min(cw, ch) * 0.37;
+  pos = orderOf(cols * rows, step).map(n => {
+    const c = n % cols, r = Math.floor(n / cols);
+    return { x:cw * (c + 0.5 + (r % 2 ? 0.45 : 0.15)) + wob(n) * cw * 0.12, y:ch * (r + 0.6) + wob(n + 50) * ch * 0.12 };
+  });
+}
+const HUES = KINDS.filter(k => k.color !== 'rainbow').map(k => k.color);
+function paint(color, x, y) { // 彩色圈圈用會轉的七彩漸層
+  if (color !== 'rainbow') return color;
+  const g = cx.createConicGradient(calm ? 0 : performance.now() / 900, x, y);
+  [...HUES, HUES[0]].forEach((c, i) => g.addColorStop(i / HUES.length, c));
+  return g;
+}
+function disc(x, y, r, color) { cx.fillStyle = paint(color, x, y); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); }
+function gem(c, x, y, r, color, glint = 0) { // 圓形切割寶石
+  const pt = (k, q) => [x + Math.cos(k * Math.PI / 4 + 0.39) * q, y + Math.sin(k * Math.PI / 4 + 0.39) * q];
+  c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  for (let k = 0; k < 8; k++) { // 外圈切面，左上亮、右下暗
+    const lit = Math.cos((k + 0.5) * Math.PI / 4 + 0.39 + 2.36);
+    c.fillStyle = lit > 0 ? `rgba(255,255,255,${lit * 0.55})` : `rgba(0,0,0,${-lit * 0.35})`;
+    c.beginPath(); c.moveTo(...pt(k, r)); c.lineTo(...pt(k + 1, r)); c.lineTo(...pt(k + 1, r * 0.55)); c.lineTo(...pt(k, r * 0.55)); c.fill();
+  }
+  c.fillStyle = 'rgba(255,255,255,.28)'; c.beginPath(); // 中間的平面
+  for (let k = 0; k < 8; k++) c.lineTo(...pt(k, r * 0.55));
+  c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = Math.max(1, r * 0.05); c.beginPath();
+  for (let k = 0; k < 9; k++) c.lineTo(...pt(k, r * 0.55));
+  for (let k = 0; k < 8; k++) { c.moveTo(...pt(k, r * 0.55)); c.lineTo(...pt(k, r)); }
+  c.stroke();
+  if (glint > 0) { // 閃光
+    const q = r * 0.55 * glint, gx = x - r * 0.45, gy = y - r * 0.5;
+    c.fillStyle = '#fff'; c.beginPath();
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, m = k % 2 ? q * 0.22 : q; c.lineTo(gx + Math.cos(a) * m, gy + Math.sin(a) * m); }
+    c.fill();
+  }
+}
+function block(c, x, y, r, color, tilt = 0) { // 立體方塊
+  const a = r * 0.86, k = a * 0.36, face = (pts, fill) => { c.fillStyle = fill; c.beginPath(); pts.forEach(p => c.lineTo(...p)); c.fill(); };
+  c.save(); c.translate(x, y); c.rotate(tilt);
+  c.fillStyle = color; c.beginPath(); c.roundRect(-a, -a, a * 2, a * 2, a * 0.22); c.fill(); c.clip();
+  face([[-a, -a], [a, -a], [a - k, k - a], [k - a, k - a]], 'rgba(255,255,255,.45)');
+  face([[-a, -a], [k - a, k - a], [k - a, a - k], [-a, a]], 'rgba(255,255,255,.2)');
+  face([[a, -a], [a, a], [a - k, a - k], [a - k, k - a]], 'rgba(0,0,0,.14)');
+  face([[-a, a], [k - a, a - k], [a - k, a - k], [a, a]], 'rgba(0,0,0,.28)');
+  c.restore();
+}
+function draw() {
+  const now = Date.now(), t = performance.now();
+  const look = THEMES[S.theme] || THEMES.plain;
+  cx.clearRect(0, 0, W, H);
+  if (look.stars) for (let k = 0; k < 60; k++) {
+    cx.globalAlpha = calm ? 0.6 : 0.35 + 0.35 * Math.sin(t / 900 + k * 2.1);
+    disc((wob(k + 200) + 0.5) * W, (wob(k + 300) + 0.5) * H, 0.8 + (k % 3) * 0.5, '#fff6d8');
+  }
+  if (look.petals) for (let k = 0; k < 26; k++) { // 飄落的花瓣，畫在圈圈後面
+    const e = calm ? 0 : t / 1000, y = ((wob(k + 400) + 0.5 + e * (0.035 + (k % 5) * 0.008)) % 1) * (H + 40) - 20;
+    const x = (((wob(k + 500) + 0.5) * W + e * 9 + Math.sin(e * 0.8 + k) * 22) % (W + 40)) - 20;
+    cx.globalAlpha = 0.5; cx.fillStyle = '#f7b9cb';
+    cx.beginPath(); cx.ellipse(x, y, 4 + k % 3, 7 + k % 3, e * 0.7 + k, 0, 7); cx.fill();
+  }
+  cx.globalAlpha = 1;
+  S.slots.forEach((s, i) => {
+    const p = pos[i];
+    cx.strokeStyle = look.ring; cx.lineWidth = 2;
+    cx.beginPath(); cx.arc(p.x, p.y, R * 0.3, 0, 7); cx.stroke();
+    if (!s || s.at > now) return;
+    if (s.dead) {
+      disc(p.x, p.y + R * 0.15, R * 0.62, '#a9aaa2');
+      cx.strokeStyle = '#7e8078'; cx.lineWidth = 2;
+      cx.beginPath(); cx.arc(p.x, p.y + R * 0.15, R * 0.35, 0.4, 2.4); cx.stroke();
+      return;
+    }
+    const k = Math.min(1, (now - s.at) / s.g), ripe = k >= 1;
+    const breathe = ripe && !calm ? 1 + Math.sin(t / 420 + i * 1.7) * 0.025 : 1;
+    const r = R * SIZES[s.z].r * (0.2 + 0.8 * k) * breathe;
+    if (s.jewel != null) {
+      const col = JEWELS[s.jewel].color;
+      cx.globalAlpha = ripe ? 0.25 : 0.1; disc(p.x, p.y, r * 1.35, col);
+      cx.globalAlpha = ripe ? 1 : 0.5; gem(cx, p.x, p.y, r, col, ripe ? (calm ? 0.8 : Math.max(0, Math.sin(t / 350 + i))) : 0);
+      cx.globalAlpha = 1; return;
+    }
+    if (s.sq != null) {
+      const col = SQUARES[s.sq].color, turn = calm ? 0.12 : Math.sin(t / 700 + i) * 0.16;
+      cx.globalAlpha = ripe ? 0.25 : 0.1; cx.fillStyle = col; cx.save(); cx.translate(p.x, p.y); cx.rotate(turn);
+      cx.beginPath(); cx.roundRect(-r * 1.12, -r * 1.12, r * 2.24, r * 2.24, r * 0.3); cx.fill(); cx.restore();
+      cx.globalAlpha = ripe ? 1 : 0.5; block(cx, p.x, p.y, r, col, turn);
+      cx.globalAlpha = 1; return;
+    }
+    if (ripe && isRare(s)) { // 稀有的外圈
+      cx.globalAlpha = 0.45; cx.strokeStyle = paint(KINDS[s.t].color, p.x, p.y); cx.lineWidth = 3;
+      cx.beginPath(); cx.arc(p.x, p.y, r + 6 + (calm ? 0 : Math.sin(t / 300) * 2), 0, 7); cx.stroke();
+    }
+    cx.globalAlpha = ripe ? 1 : 0.45;
+    disc(p.x, p.y, r, KINDS[s.t].color);
+    if (look.edge) { cx.strokeStyle = look.edge; cx.lineWidth = 1.5; cx.stroke(); }
+    cx.globalAlpha = 1;
+  });
+  bits = bits.filter(b => t - b.t0 < b.life);
+  for (const b of bits) {
+    const e = (t - b.t0) / 1000, q = (t - b.t0) / b.life;
+    cx.globalAlpha = 1 - q;
+    disc(b.x + b.vx * e, b.y + b.vy * e + 500 * e * e, b.r * (1 - q * 0.6), b.color);
+  }
+  texts = texts.filter(b => t - b.t0 < b.life);
+  cx.textAlign = 'center';
+  for (const b of texts) {
+    const q = (t - b.t0) / b.life;
+    cx.globalAlpha = 1 - q * q; cx.fillStyle = look.ink;
+    cx.font = `700 ${b.size}px "Noto Sans TC","Microsoft JhengHei",sans-serif`;
+    const half = cx.measureText(b.text).width / 2 + 8; // 靠邊時往內推，不被切掉
+    cx.fillText(b.text, Math.max(half, Math.min(W - half, b.x)), Math.max(28, b.y - 34 * q));
+  }
+  cx.globalAlpha = 1;
+  requestAnimationFrame(draw);
+}
+const say = (text, x, y, size = 16, life = 800) => texts.push({ text, x, y, size, life, t0:performance.now() });
+function burst(x, y, color, n) {
+  if (calm) return;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.28, v = 80 + Math.random() * 180;
+    bits.push({ x, y, vx:Math.cos(a) * v, vy:Math.sin(a) * v - 90, r:R * (0.1 + Math.random() * 0.14), color:color === 'rainbow' ? HUES[i % HUES.length] : color, life:420 + Math.random() * 260, t0:performance.now() });
+  }
+}
+
+/* ---- 音效 ---- */
+let ac, out;
+function audio() { // 瀏覽器規定要先有點擊才能出聲
+  if (!ac) { ac = new AudioContext(); out = ac.createDynamicsCompressor(); out.connect(ac.destination); }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+function blip(freq, len = 0.09, type = 'sine') { // 介面音效
+  if (!S.mute) voice({ type, parts:[[1, 0.16, 1]], glide:1.25 }, freq, len);
+}
+const chirp = (freq, len) => { if (!S.mute) voice(SOUNDS[S.sound] || SOUNDS.pop, freq, len); }; // 收成音效
+let lastMeow = 0, lastCry = -1;
+// 五種叫法：d 長度(秒)、f0 音高曲線、open 嘴巴張開程度(0 閉 1 開)、air 氣音量
+const CRIES = [
+  { d:0.62, f0:[[0, 480], [0.22, 700], [0.5, 670], [1, 410]], open:[[0, 0], [0.12, 0.1], [0.42, 1], [0.62, 0.9], [1, 0.1]], air:0.1 },
+  { d:0.38, f0:[[0, 640], [0.3, 860], [1, 620]],              open:[[0, 0.05], [0.4, 0.75], [1, 0.15]], air:0.14 },
+  { d:0.85, f0:[[0, 450], [0.15, 610], [0.4, 660], [0.7, 590], [1, 360]], open:[[0, 0], [0.18, 0.15], [0.45, 1], [0.72, 0.8], [1, 0]], air:0.09 },
+  { d:0.5,  f0:[[0, 560], [0.35, 640], [0.7, 780], [1, 740]], open:[[0, 0], [0.3, 0.5], [0.65, 0.9], [1, 0.35]], air:0.12 },
+  { d:0.7,  f0:[[0, 700], [0.18, 820], [0.55, 640], [1, 450]], open:[[0, 0.1], [0.3, 0.9], [0.6, 0.8], [1, 0.05]], air:0.16 },
+];
+const curve = (pts, q) => { // 平滑曲線，沒有折角
+  let i = 1; while (i < pts.length - 1 && q > pts[i][0]) i++;
+  const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], k = Math.max(0, Math.min(1, (q - x0) / (x1 - x0)));
+  return y0 + (y1 - y0) * k * k * (3 - 2 * k);
+};
+const cryCache = new Map();
+function cry(i, sr) { // 聲帶脈衝＋氣音 → 會動的口腔共鳴 → 一點點房間回音
+  if (cryCache.has(i + ':' + sr)) return cryCache.get(i + ':' + sr);
+  const c = CRIES[i], n = Math.floor(sr * c.d), y = new Float32Array(n + Math.floor(sr * 0.09));
+  const mem = [[0, 0], [0, 0], [0, 0], [0, 0]], co = [[], [], [], []];
+  let ph = 0, prev = 0, wob = 0, slow = 0, shim = 1, hiss = 0;
+  for (let k = 0; k < n; k++) {
+    const q = k / n, op = curve(c.open, q);
+    if (k % 32 === 0) { // 共鳴頻率跟著嘴型走；頻寬放寬，才不會像電子濾波
+      wob += (Math.random() - 0.5) * 0.35 - wob * 0.12; slow += (Math.random() - 0.5) * 0.12 - slow * 0.02;
+      const front = Math.sin(Math.min(1, q / 0.45) * Math.PI); // 開頭的「i」
+      [[480 + 1050 * op, 170 + 160 * op], [1350 + 900 * op + 900 * front, 260], [3300 + 500 * op, 420], [5200, 700]].forEach(([F, B], m) => {
+        const r = Math.exp(-Math.PI * B / sr), C = -r * r, D = 2 * r * Math.cos(2 * Math.PI * F * (1 + slow * 0.05) / sr); co[m] = [1 - D - C, D, C];
+      });
+    }
+    const f = curve(c.f0, q) * (1 + wob * 0.022 + slow * 0.03 + Math.sin(k / sr * 40) * 0.008 * q);
+    ph += f / sr;
+    if (ph >= 1) { ph -= 1; shim = 1 + (Math.random() - 0.5) * 0.22; } // 每次振動大小略有不同
+    const g = ph < 0.42 ? 0.5 - 0.5 * Math.cos(Math.PI * ph / 0.42) : ph < 0.66 ? Math.cos(Math.PI / 2 * (ph - 0.42) / 0.24) : 0;
+    const pulse = (g - prev) * sr / f * 0.12 * shim; prev = g;
+    hiss += (Math.random() * 2 - 1 - hiss) * 0.6;
+    let x = pulse + hiss * c.air * (0.35 + g) * (1 + 1.6 * Math.max(0, q - 0.6) + (q < 0.08 ? 1 : 0));
+    for (let m = 0; m < 4; m++) { const v = co[m][0] * x + co[m][1] * mem[m][0] + co[m][2] * mem[m][1]; mem[m][1] = mem[m][0]; mem[m][0] = v; x = v; }
+    const env = Math.min(1, q / 0.1) * Math.pow(Math.min(1, (1 - q) / 0.38), 1.4) * (0.22 + 0.78 * op);
+    y[k] += x * env;
+  }
+  for (const [t, v] of [[0.019, 0.16], [0.037, 0.11], [0.061, 0.07]]) { const d = Math.floor(t * sr); for (let k = y.length - 1; k >= d; k--) y[k] += y[k - d] * v; }
+  let top = 0; for (const v of y) top = Math.max(top, Math.abs(v));
+  for (let k = 0; k < y.length; k++) y[k] *= 0.4 / top;
+  cryCache.set(i + ':' + sr, y); return y;
+}
+function meow(freq, at) {
+  const c = audio(), n = c.currentTime + at;
+  if (Math.abs(n - lastMeow) < 0.14) return; // 滑很快時不要疊成一團
+  lastMeow = n;
+  let i; do i = Math.floor(Math.random() * CRIES.length); while (i === lastCry); lastCry = i; // 不連續重複同一種
+  const y = cry(i, c.sampleRate), buf = c.createBuffer(1, y.length, c.sampleRate), src = c.createBufferSource(), g = c.createGain();
+  buf.copyToChannel(y, 0); src.buffer = buf; g.gain.value = 0.75 + Math.random() * 0.25;
+  src.playbackRate.value = Math.pow(freq / 392, 0.15) * (0.95 + Math.random() * 0.1);
+  src.connect(g).connect(out); src.start(n);
+}
+function voice(p, freq, len, at = 0) {
+  try {
+    if (p.meow) return meow(freq, at);
+    const c = audio(), n = c.currentTime + at;
+    for (const [ratio, vol, q] of p.parts) {
+      const o = c.createOscillator(), g = c.createGain(), d = Math.max(len, p.len || 0) * q, f = freq * ratio;
+      o.type = p.type; o.frequency.setValueAtTime(f, n);
+      if (p.glide) o.frequency.exponentialRampToValueAtTime(f * p.glide, n + d);
+      g.gain.setValueAtTime(0.0001, n); g.gain.exponentialRampToValueAtTime(vol, n + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, n + d);
+      let last = o;
+      if (p.cut) {
+        const flt = c.createBiquadFilter(); flt.type = 'lowpass'; flt.Q.value = 1;
+        flt.frequency.setValueAtTime(p.cut, n); flt.frequency.exponentialRampToValueAtTime(500, n + d);
+        o.connect(flt); last = flt;
+      }
+      last.connect(g).connect(out); o.start(n); o.stop(n + d + 0.02);
+    }
+  } catch {}
+}
+const demo = id => { const cat = SOUNDS[id].meow; for (let k = 0; k < (cat ? 3 : 6); k++) voice(SOUNDS[id], note(k, id), 0.11, k * (cat ? 0.95 : 0.11)); };
+
+/* ---- 背景聲音：全部即時合成，不用音檔 ---- */
+function noise(filter, freq, vol) {
+  const len = ac.sampleRate * 3, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const src = ac.createBufferSource(), flt = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = buf; src.loop = true; flt.type = filter; flt.frequency.value = freq; g.gain.value = vol;
+  src.connect(flt).connect(g); src.start(); return { src, g };
+}
+function sway(param, hz, depth, type = 'sine') { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = hz; g.gain.value = depth; o.connect(g).connect(param); o.start(); return o; }
+const AMBS = { // 每個都把聲音接到 bus，回傳要停掉的東西
+  rain(bus) { const a = noise('highpass', 2500, 0.035), b = noise('lowpass', 700, 0.05); a.g.connect(bus); b.g.connect(bus); return [a.src, b.src]; },
+  sea(bus) { const a = noise('lowpass', 520, 0.13), b = noise('highpass', 1800, 0.012); a.g.connect(bus); b.g.connect(bus); return [a.src, b.src, sway(a.g.gain, 0.11, 0.1), sway(b.g.gain, 0.11, 0.011)]; },
+  night8(bus) {
+    return [[4300, 17, 0.4], [3650, 13, 0.27]].flatMap(([f, buzz, slow]) => {
+      const o = ac.createOscillator(), g = ac.createGain(), h = ac.createGain(); o.frequency.value = f; g.gain.value = 0.5; h.gain.value = 0.006;
+      o.connect(g).connect(h).connect(bus); o.start(); return [o, sway(g.gain, buzz, 0.5, 'square'), sway(h.gain, slow, 0.006)];
+    });
+  },
+  musicbox() {
+    let id; const step = () => {
+      const k = [0, 4, 7, 9, 12, 14, 16, 19][Math.floor(Math.random() * 8)];
+      voice({ type:'sine', parts:[[1, 0.05, 1], [3, 0.012, 0.5]], len:1.8 }, 523 * Math.pow(2, k / 12), 1.8);
+      id = setTimeout(step, [420, 420, 840, 1260][Math.floor(Math.random() * 4)]);
+    }; step();
+    return [{ stop:() => clearTimeout(id) }];
+  },
+};
+let ambOn = 'none', ambEnd = () => {}, ambTry = null, ambTimer;
+function syncAmb() { // 讓正在播的跟設定一致；靜音或切到別的分頁就停
+  const want = ambTry || (S.mute || document.hidden ? 'none' : S.amb);
+  if (want === ambOn || (want !== 'none' && !ac)) return;
+  ambEnd(); ambOn = want; ambEnd = () => {};
+  if (!AMBS[want]) return;
+  const bus = ac.createGain(); bus.gain.setValueAtTime(0, ac.currentTime); bus.gain.linearRampToValueAtTime(1, ac.currentTime + 0.8); bus.connect(out);
+  const nodes = AMBS[want](bus);
+  ambEnd = () => { nodes.forEach(x => x.stop()); bus.disconnect(); };
+}
+function tryAmb(id) { audio(); ambTry = id; syncAmb(); clearTimeout(ambTimer); ambTimer = setTimeout(() => { ambTry = null; syncAmb(); }, 5000); }
+document.addEventListener('pointerdown', () => { if (!S.mute && S.amb !== 'none') { audio(); syncAmb(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) ambTry = null; syncAmb(); });
+const SCALE = [0, 2, 4, 7, 9];
+const note = (n, id = S.sound) => 392 * Math.pow(2, ((SOUNDS[id]?.scale || SCALE)[n % 5] + 12 * Math.min(2, Math.floor(n / 5))) / 12);
+
+/* ---- 滑動收成 ---- */
+let stroke = null;
+const point = e => { const b = cv.getBoundingClientRect(); return { x:e.clientX - b.left, y:e.clientY - b.top }; };
+function near(p, a, b) { // 點到線段距離，滑很快也不會漏
+  const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy;
+  const k = l ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)) : 0;
+  return Math.hypot(p.x - a.x - k * dx, p.y - a.y - k * dy);
+}
+function sweep(a, b) {
+  const now = Date.now();
+  wither(now);
+  let hit = false;
+  S.slots.forEach((s, i) => {
+    if (!s || (!s.dead && now < s.at + s.g) || near(pos[i], a, b) > R * Math.max(0.9, SIZES[s.z].r)) return;
+    hit = true;
+    const p = pos[i];
+    S.slots[i] = now < S.end ? plant(now, 0.1, 0.5) : null;
+    if (s.dead) { burst(p.x, p.y, '#a9aaa2', 5); blip(120, 0.12, 'triangle'); say('枯萎了', p.x, p.y - R, 14); return; }
+    if (s.jewel != null) {
+      const jw = JEWELS[s.jewel];
+      S.jewels[s.jewel]++; S.gems += jw.gems; S.dry = 0; stroke.n++;
+      burst(p.x, p.y, jw.color, 60); burst(p.x, p.y, '#ffffff', 20);
+      [784, 988, 1175, 1568].forEach((f, k) => setTimeout(chirp, k * 80, f, 0.35));
+      say(`${jw.name}！+${jw.gems} 鑽石幣`, p.x, p.y - R, 24, 2400);
+      return;
+    }
+    if (s.sq != null) {
+      const q = SQUARES[s.sq];
+      S.squares[s.sq]++; S.crystals += q.crystals; S.dry = 0; stroke.n++;
+      burst(p.x, p.y, q.color, 36);
+      [659, 880, 1319].forEach((f, k) => setTimeout(chirp, k * 80, f, 0.25));
+      say(`${q.name}！+${q.crystals} 水晶幣`, p.x, p.y - R, 21, 1800);
+      return;
+    }
+    const kind = KINDS[s.t], coin = kind.coin * SIZES[s.z].mult * (FOODS[s.f]?.bonus || 1), rare = isRare(s), first = S.got[s.t][s.z]++ === 0;
+    S.dry = s.t >= RARE_FROM ? 0 : S.dry + 1;
+    S.coins += coin; stroke.n++; stroke.sum += coin;
+    burst(p.x, p.y, kind.color, s.z === 3 ? 44 : rare ? 26 : 9);
+    chirp(note(stroke.n - 1) / [1, 1, 1.5, 2][s.z], rare ? 0.45 : 0.11);
+    if (first) say('新發現！' + nameOf(s), p.x, p.y - R, 20, 1600);
+    else if (rare) say(`${nameOf(s)} +${coin}`, p.x, p.y - R, 20, 1300);
+    else say('+' + coin, p.x, p.y - R);
+  });
+  if (hit) { save(); ui(); }
+}
+cv.addEventListener('pointerdown', e => {
+  if (e.button) return;
+  try { cv.setPointerCapture(e.pointerId); } catch {}
+  const p = point(e); stroke = { id:e.pointerId, p, n:0, sum:0 }; sweep(p, p);
+});
+cv.addEventListener('pointermove', e => {
+  if (!stroke || e.pointerId !== stroke.id) return;
+  const p = point(e), a = stroke.p; stroke.p = p; sweep(a, p);
+});
+function finish(e) {
+  if (!stroke || e.pointerId !== stroke.id) return;
+  if (stroke.n >= 5) { // 一筆收越多，加成越高（最多 +40%）
+    const bonus = Math.max(1, Math.round(stroke.sum * Math.min(20, stroke.n) * (S.own.glove ? 0.03 : 0.02)));
+    S.coins += bonus; save(); ui();
+    say(`一筆 ${stroke.n} 顆，加成 +${bonus}`, W / 2, H / 2, 26, 1500);
+  }
+  stroke = null;
+}
+cv.addEventListener('pointerup', finish);
+cv.addEventListener('pointercancel', finish);
+
+/* ---- 介面 ---- */
+const foodBtns = FOODS.map((f, i) => {
+  const b = document.createElement('button');
+  b.onclick = () => feed(i); $('controls').append(b); return b;
+});
+const up = document.createElement('button'); up.id = 'up'; up.onclick = upgrade; $('controls').append(up);
+$('skip').hidden = $('reset').hidden = !SKIP_MIN;
+$('skip').onclick = () => { forward(SKIP_MIN * MIN); save(); ui(); };
+let sure = 0;
+const calmReset = () => { clearTimeout(sure); sure = 0; $('reset').className = ''; $('reset').textContent = '重新開始'; };
+$('reset').onclick = () => { // 按兩次才清，3 秒沒按就取消
+  if (!sure) {
+    $('reset').className = 'sure'; $('reset').textContent = '再按一次，清掉進度';
+    sure = setTimeout(calmReset, 3000); return;
+  }
+  calmReset();
+  const mute = S.mute;
+  S = fresh(); S.mute = mute; bits = []; texts = [];
+  save(); ui(); syncAmb();
+};
+$('mute').onclick = () => { S.mute = !S.mute; if (!S.mute) audio(); save(); ui(); syncAmb(); };
+const dress = (el, id, small) => { // small 是商店的小預覽
+  const th = THEMES[id] || THEMES.plain, icon = small && th.icon;
+  el.style.backgroundColor = th.bg; el.style.backgroundImage = icon || th.img || 'none';
+  el.style.backgroundRepeat = icon ? 'repeat' : th.repeat || 'repeat'; el.style.backgroundPosition = icon ? '0 0' : th.at || '0 0';
+  el.style.backgroundSize = icon ? 'auto' : th.size || 'auto';
+};
+let worn, tabNow = 0;
+const goods = SHOP.map(it => {
+  const li = document.createElement('li');
+  if (it.group) tabNow = it.tab || 0;
+  li.dataset.tab = tabNow;
+  if (it.group) { li.className = 'group'; li.textContent = it.group; $('goods').append(li); return null; }
+  const b = document.createElement('button');
+  li.innerHTML = `${it.theme ? '<i></i>' : it.jewel != null ? '<canvas width="96" height="96"></canvas>' : it.sound || it.amb ? '<button class="try">試聽</button>' : ''}<div><b>${it.name}</b><small>${it.note}</small></div>`;
+  if (it.theme) dress(li.children[0], it.id, true);
+  if (it.sound || it.amb) { li.children[0].onclick = () => it.sound ? demo(it.id) : tryAmb(it.id); li.children[0].setAttribute('aria-label', '試聽' + it.name); }
+  if (it.jewel != null) gem(li.children[0].getContext('2d'), 48, 48, 44, JEWELS[it.jewel].color, 0.8);
+  b.onclick = () => buy(it); li.append(b); $('goods').append(li); return b;
+});
+$('dexS').innerHTML = SQUARES.map(() => '<li><canvas width="102" height="102"></canvas><span></span><small></small></li>').join('');
+[...$('dexS').children].forEach((li, i) => block(li.children[0].getContext('2d'), 51, 51, 46, SQUARES[i].color));
+$('dexJ').innerHTML = JEWELS.map(() => '<li><canvas width="102" height="102"></canvas><span></span><small></small></li>').join('');
+[...$('dexJ').children].forEach((li, i) => gem(li.children[0].getContext('2d'), 51, 51, 46, JEWELS[i].color, 0.8));
+$('bookOpen').onclick = () => { ui(); $('book').showModal(); };
+$('bookShut').onclick = () => $('book').close();
+$('book').onclick = e => { if (e.target === $('book')) $('book').close(); };
+const showTab = tab => {
+  [...$('tabs').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
+  [...$('goods').children].forEach(li => { li.hidden = li.dataset.tab !== tab; });
+  $('shop').scrollTop = 0;
+};
+[...$('tabs').children].forEach(b => { b.onclick = () => showTab(b.dataset.tab); });
+showTab('0');
+$('open').onclick = () => { ui(); $('shop').showModal(); };
+$('shut').onclick = () => $('shop').close();
+$('shop').onclick = e => { if (e.target === $('shop')) $('shop').close(); }; // 點外面關閉
+$('dex').innerHTML = KINDS.map(k => `<li><div>${SIZES.map(z => `<i style="background:${k.color === 'rainbow' ? `conic-gradient(${[...HUES, HUES[0]].join()})` : k.color};width:${z.r * 18}px;height:${z.r * 18}px"></i>`).join('')}</div><span></span><small></small></li>`).join('');
+function span(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  return h ? `${h} 小時 ${m} 分` : m ? `${m} 分 ${s % 60} 秒` : `${s} 秒`;
+}
+function ui() {
+  const now = Date.now(), live = S.slots.filter(s => s && !s.dead && now >= s.at + s.g).length;
+  const dead = S.slots.filter(s => s && s.dead).length, fed = now < S.end;
+  const purse = all => `${S.coins.toLocaleString()} 圈幣` + ['crystals', 'gems'].filter(m => all || S[m])
+    .map(m => `<small class="${m}">${S[m].toLocaleString()} ${MONEY[m]}</small>`).join('');
+  $('coins').innerHTML = purse(false);
+  $('mute').textContent = S.mute ? '出聲' : '靜音';
+  foodBtns.forEach((b, i) => {
+    const f = FOODS[i], on = fed && S.food === i, cost = foodCost(i);
+    b.classList.toggle('on', on);
+    b.disabled = on || S.coins < cost;
+    b.innerHTML = `${f.name} ${on ? '使用中' : cost ? cost + ' 圈幣' : '免費'}<small>${f.min < 60 ? f.min + ' 分鐘' : f.min / 60 + ' 小時'}，${f.note}</small>`;
+  });
+  $('purse').innerHTML = purse(true);
+  if (worn !== S.theme) dress($('stage'), worn = S.theme);
+  goods.forEach((b, i) => {
+    if (!b) return;
+    const [text, ok] = shopState(SHOP[i]);
+    if (b.textContent !== text) b.textContent = text;
+    b.disabled = !ok; b.setAttribute('aria-label', `${SHOP[i].name}：${text}`);
+  });
+  const max = S.lv >= MAX_LV;
+  up.disabled = max || S.coins < upCost(S.lv);
+  up.innerHTML = max ? `培養台 Lv ${S.lv}<small>已達最高等級</small>`
+    : `升級培養台到 Lv ${S.lv + 1}<small>${upCost(S.lv).toLocaleString()} 圈幣，多 ${slotsFor(S.lv + 1) - slotsFor(S.lv)} 格${unlocks(S.lv + 1) ? '、解鎖' + unlocks(S.lv + 1) : '、稀有微升'}</small>`;
+  let msg;
+  if (fed) msg = `${FOODS[S.food].name}${S.boost ? '＋藥水' : ''}剩 ${span(S.end - now)}，可收成 ${live} 顆`;
+  else if (live) msg = now < S.end + grace()
+    ? `可收成 ${live} 顆，${span(S.end + grace() - now)}後開始枯萎。按住滑過去收成`
+    : `正在枯萎，還有 ${live} 顆可以收成`;
+  else msg = dead ? `有 ${dead} 顆枯萎了，滑過去清掉，再加養分` : '培養台空了，選一種養分開始培養';
+  if (S.potion) msg += '。藥水已備好，下次加養分生效';
+  $('status').textContent = msg;
+  [...$('dex').children].forEach((li, i) => {
+    const n = sum(S.got[i]), medal = MEDALS.find(m => n >= m[0]);
+    [...li.children[0].children].forEach((d, z) => { d.className = S.got[i][z] ? '' : 'no'; d.title = S.got[i][z] ? `${SIZES[z].name}：${S.got[i][z]} 顆` : `${SIZES[z].name}：${SIZES[z].lv > S.lv ? `Lv ${SIZES[z].lv} 解鎖` : '未發現'}`; });
+    li.children[1].textContent = n ? KINDS[i].name : '？？？';
+    const locked = KINDS[i].lv > S.lv;
+    li.children[2].textContent = n ? `${n} 顆${medal ? ' ' + medal[1] : ''}` : locked ? `Lv ${KINDS[i].lv} 解鎖` : '未發現';
+  });
+  [...$('dexS').children].forEach((li, i) => {
+    const n = S.squares[i], q = SQUARES[i];
+    li.children[0].className = n ? '' : 'dim';
+    li.children[1].textContent = n ? q.name : '？？？';
+    li.children[2].textContent = n ? `${n} 顆` : q.lv > S.lv ? `Lv ${q.lv} 解鎖` : '未發現';
+  });
+  [...$('dexJ').children].forEach((li, i) => {
+    const n = S.jewels[i], j = JEWELS[i];
+    li.children[0].className = n ? '' : 'dim';
+    li.children[1].textContent = n ? j.name : '？？？';
+    li.children[2].textContent = n ? `${n} 顆` : j.lv > S.lv ? `Lv ${j.lv} 開賣` : S.own['vein' + i] ? '未發現' : '未買礦脈';
+  });
+  $('veinTip').hidden = JEWELS.every((j, i) => S.own['vein' + i]);
+  const have = S.got.flat().filter(Boolean).length + S.squares.filter(Boolean).length + S.jewels.filter(Boolean).length, all = KINDS.length * SIZES.length + SQUARES.length + JEWELS.length;
+  $('bookOpen').textContent = `圖鑑 ${have}/${all}`; $('found').textContent = `已收集 ${have} / ${all}`;
+  document.title = live ? `(${live}) 圈圈研究室` : '圈圈研究室';
+}
+new ResizeObserver(layout).observe($('stage'));
+setInterval(() => { wither(Date.now()); ui(); }, 1000);
+layout(); ui(); save(); draw();
+</script>
+</body>
+</html>
